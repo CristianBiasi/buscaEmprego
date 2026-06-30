@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Extrator de Vagas</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f1117;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #ffffff;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: #888;
+      margin-bottom: 32px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 900px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 640px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: #1a1d27;
+      border: 1px solid #2a2d3a;
+      border-radius: 12px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #7c83ff;
+    }
+
+    textarea {
+      background: #0f1117;
+      border: 1px solid #2a2d3a;
+      border-radius: 8px;
+      color: #e0e0e0;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      padding: 12px;
+      resize: vertical;
+      min-height: 280px;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus { border-color: #7c83ff; }
+
+    button {
+      background: #7c83ff;
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 12px;
+      transition: background 0.2s, opacity 0.2s;
+      width: 100%;
+    }
+
+    button:hover:not(:disabled) { background: #9399ff; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* exemplos */
+    .exemplos {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .exemplo-btn {
+      background: #22253a;
+      border: 1px solid #2a2d3a;
+      border-radius: 6px;
+      color: #aaa;
+      cursor: pointer;
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      width: auto;
+      font-weight: 400;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .exemplo-btn:hover { background: #2e3250; color: #fff; }
+
+    /* resultado */
+    .resultado-area {
+      background: #0f1117;
+      border: 1px solid #2a2d3a;
+      border-radius: 8px;
+      min-height: 280px;
+      padding: 12px;
+      overflow-y: auto;
+      font-size: 0.85rem;
+      line-height: 1.7;
+    }
+
+    .placeholder {
+      color: #444;
+      font-style: italic;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 256px;
+    }
+
+    /* campos do JSON formatados */
+    .campo { margin-bottom: 10px; }
+    .campo-nome {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #7c83ff;
+      margin-bottom: 2px;
+    }
+    .campo-valor { color: #e0e0e0; }
+    .campo-null { color: #555; font-style: italic; }
+
+    .tag {
+      display: inline-block;
+      background: #22253a;
+      border: 1px solid #2a2d3a;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      margin: 2px 2px 2px 0;
+      color: #c0c0c0;
+    }
+
+    .badge {
+      display: inline-block;
+      border-radius: 5px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 2px 10px;
+    }
+    .badge-remoto    { background: #0d2b1a; color: #4ade80; border: 1px solid #4ade80; }
+    .badge-hibrido   { background: #1a1a0d; color: #facc15; border: 1px solid #facc15; }
+    .badge-presencial{ background: #1a0d0d; color: #f87171; border: 1px solid #f87171; }
+
+    /* loading */
+    .spinner {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 3px solid #ffffff44;
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* erro */
+    .erro {
+      background: #2a1010;
+      border: 1px solid #f87171;
+      border-radius: 8px;
+      color: #f87171;
+      font-size: 0.85rem;
+      padding: 12px;
+    }
+
+    /* json raw toggle */
+    .toggle-raw {
+      background: none;
+      border: 1px solid #2a2d3a;
+      border-radius: 6px;
+      color: #666;
+      cursor: pointer;
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      width: auto;
+      align-self: flex-end;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .toggle-raw:hover { color: #aaa; border-color: #555; }
+
+    pre {
+      background: #0a0c14;
+      border-radius: 6px;
+      color: #a0c4ff;
+      font-size: 0.8rem;
+      line-height: 1.6;
+      overflow-x: auto;
+      padding: 12px;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🔍 Extrator de Vagas</h1>
+  <p class="subtitle">Cole um anúncio de emprego e veja os campos estruturados pelo LLM</p>
+
+  <div class="container">
+
+    <!-- ENTRADA -->
+    <div class="card">
+      <label>Anúncio de vaga</label>
+
+      <div class="exemplos">
+        <span style="font-size:0.75rem;color:#555;align-self:center;">Exemplos:</span>
+        <button class="exemplo-btn" onclick="carregarExemplo(0)">Backend Pleno</button>
+        <button class="exemplo-btn" onclick="carregarExemplo(1)">Analista Jr.</button>
+        <button class="exemplo-btn" onclick="carregarExemplo(2)">Tech Lead</button>
+        <button class="exemplo-btn" onclick="carregarExemplo(3)">Estágio</button>
+      </div>
+
+      <textarea id="texto" placeholder="Cole aqui o texto do anúncio de vaga..."></textarea>
+
+      <button id="btn" onclick="extrair()">Extrair campos</button>
+    </div>
+
+    <!-- RESULTADO -->
+    <div class="card">
+      <label>Resultado</label>
+      <button class="toggle-raw" id="toggle" onclick="toggleRaw()" style="display:none">
+        Ver JSON bruto
+      </button>
+      <div class="resultado-area" id="resultado">
+        <div class="placeholder">O resultado aparece aqui</div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const EXEMPLOS = [
+      `Estamos contratando! Desenvolvedor Backend Python Pleno para atuar na TechCorp.
+Vaga 100% remota. Salário entre R$ 7.000 e R$ 10.000.
+Requisitos: Python, PostgreSQL, Docker, FastAPI ou Flask.
+Benefícios: VR, VA, plano de saúde, day off no aniversário.`,
+
+      `Oportunidade Júnior na DataSolutions. Cidade: Belo Horizonte/MG. Modalidade híbrida.
+Buscamos Analista de Dados em início de carreira. Salário a combinar.
+Conhecimentos desejados: SQL, Excel avançado, Python básico, Power BI.
+Oferecemos: vale-refeição e plano odontológico.`,
+
+      `Vaga: Tech Lead. Empresa: não divulgada. Híbrido com 2 dias presenciais em Curitiba.
+Salário: R$ 15.000 a R$ 22.000 + bônus anual.
+Stack: Node.js, TypeScript, React, GraphQL, AWS.
+Benefícios: home office subsidiado, gympass, equipamento Apple, 30 dias de férias.`,
+
+      `TI Lopes contrata Estagiário de Engenharia de Dados. Presencial - Recife/PE.
+Bolsa-auxílio R$ 2.200. Vagas afirmativas.
+Estamos abertos a estudantes a partir do 4o período de Engenharia ou Ciência da Computação.`
+    ];
+
+    let dadosAtuais = null;
+    let mostrандoRaw = false;
+
+    function carregarExemplo(i) {
+      document.getElementById('texto').value = EXEMPLOS[i];
+    }
+
+    async function extrair() {
+      const texto = document.getElementById('texto').value.trim();
+      if (!texto) return;
+
+      const btn = document.getElementById('btn');
+      const resultado = document.getElementById('resultado');
+      const toggle = document.getElementById('toggle');
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>Processando...';
+      toggle.style.display = 'none';
+      resultado.innerHTML = '<div class="placeholder">Consultando o LLM, aguarde...</div>';
+      dadosAtuais = null;
+
+      try {
+        const resp = await fetch('http://localhost:8000/extrair', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ texto })
+        });
+
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({ detail: resp.statusText }));
+          throw new Error(`${resp.status} — ${err.detail || resp.statusText}`);
+        }
+
+        dadosAtuais = await resp.json();
+        mostrandoRaw = false;
+        toggle.textContent = 'Ver JSON bruto';
+        toggle.style.display = 'block';
+        resultado.innerHTML = renderVaga(dadosAtuais);
+
+      } catch (e) {
+        resultado.innerHTML = `<div class="erro">
+          <strong>Erro:</strong> ${e.message}<br>
+          <small style="color:#c0c0c0;margin-top:6px;display:block">
+            Verifique se a API está rodando: <code>uvicorn main:app --reload</code>
+          </small>
+        </div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Extrair campos';
+      }
+    }
+
+    function toggleRaw() {
+      const resultado = document.getElementById('resultado');
+      const toggle = document.getElementById('toggle');
+      if (!dadosAtuais) return;
+
+      mostrandoRaw = !mostrandoRaw;
+      if (mostrandoRaw) {
+        toggle.textContent = 'Ver campos';
+        resultado.innerHTML = `<pre>${JSON.stringify(dadosAtuais, null, 2)}</pre>`;
+      } else {
+        toggle.textContent = 'Ver JSON bruto';
+        resultado.innerHTML = renderVaga(dadosAtuais);
+      }
+    }
+
+    function renderVaga(v) {
+      const badgeModalidade = {
+        remoto: 'badge-remoto',
+        hibrido: 'badge-hibrido',
+        presencial: 'badge-presencial'
+      };
+
+      const nulo = (val) =>
+        `<span class="campo-valor campo-null">não informado</span>`;
+
+      const tags = (lista) =>
+        lista && lista.length
+          ? lista.map(i => `<span class="tag">${esc(i)}</span>`).join('')
+          : `<span class="campo-null">nenhum</span>`;
+
+      const salario = (s) => {
+        if (!s) return nulo();
+        if (s.min && s.max) return `<span class="campo-valor">R$ ${fmt(s.min)} – R$ ${fmt(s.max)}</span>`;
+        if (s.min)          return `<span class="campo-valor">a partir de R$ ${fmt(s.min)}</span>`;
+        if (s.max)          return `<span class="campo-valor">até R$ ${fmt(s.max)}</span>`;
+        return nulo();
+      };
+
+      return `
+        <div class="campo">
+          <div class="campo-nome">Cargo</div>
+          <div class="campo-valor" style="font-size:1.05rem;font-weight:600">${esc(v.cargo)}</div>
+        </div>
+        <div class="campo">
+          <div class="campo-nome">Empresa</div>
+          ${v.empresa ? `<div class="campo-valor">${esc(v.empresa)}</div>` : nulo()}
+        </div>
+        <div class="campo">
+          <div class="campo-nome">Localidade</div>
+          ${v.localidade ? `<div class="campo-valor">${esc(v.localidade)}</div>` : nulo()}
+        </div>
+        <div class="campo">
+          <div class="campo-nome">Modalidade</div>
+          <span class="badge ${badgeModalidade[v.modalidade] || ''}">${v.modalidade}</span>
+        </div>
+        <div class="campo">
+          <div class="campo-nome">Nível</div>
+          ${v.nivel ? `<span class="tag">${v.nivel}</span>` : nulo()}
+        </div>
+        <div class="campo">
+          <div class="campo-nome">Salário</div>
+          ${salario(v.salario)}
+        </div>
+        <div class="campo">
+          <div class="campo-nome">Requisitos</div>
+          <div>${tags(v.requisitos)}</div>
+        </div>
+        <div class="campo">
+          <div class="campo-nome">Benefícios</div>
+          <div>${tags(v.beneficios)}</div>
+        </div>`;
+    }
+
+    function esc(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function fmt(n) {
+      return Number(n).toLocaleString('pt-BR');
+    }
+  </script>
+</body>
+</html>
